@@ -30,25 +30,25 @@ const SOL = 1_000_000_000n;
 const sol = (x: number): bigint => BigInt(Math.round(x * 1e9));
 
 // Main leg parameters.
-const ENTRY_MIN_RQ = sol(52);
+const ENTRY_MIN_RQ = sol(68);
 const ENTRY_MAX_RQ = sol(83.5);
-const ENTRY_MIN_NET = sol(1.5); // net buy SOL over the tape window
-const ENTRY_MIN_BUYERS = 5;
+const ENTRY_MIN_NET = sol(3); // net buy SOL over the tape window
+const ENTRY_MIN_BUYERS = 8;
 const ENTRY_MIN_AGE_SLOTS = 30; // excludes same-slot bundle launches
 const TAPE_WINDOW_SLOTS = 375; // ~150 seconds
 const FADE_WINDOW_SLOTS = 75;
-const FADE_NET = sol(1.2);
-const FIRST_BUY = sol(0.5);
+const FADE_NET = sol(0.6);
+const FIRST_BUY = sol(0.4);
 const ADD_BUY = sol(0.35);
 const ADD_STEP_RQ = sol(5); // add only after reserve climbs this much more
-const MAX_POSITION_COST = sol(1.1);
+const MAX_POSITION_COST = sol(0.85);
 const MAX_MAIN_EXPOSURE = sol(3.3);
 const RIDE_RQ = sol(78); // at/above this, completion is near: hold through noise
-const STOP_BPS = 9200n; // sell below 92% of cost
+const STOP_BPS = 9500n; // sell below 92% of cost
 const TRAIL_ARM_BPS = 11800n; // trailing stop arms at +18%
 const TRAIL_BPS = 9000n; // then sell on a 10% fall from best value
 const MAX_HOLD_SLOTS = 12000;
-const STALL_SLOTS = 1500;
+const STALL_SLOTS = 600;
 const BUY_SLIPPAGE_BPS = 1500;
 const SELL_SLIPPAGE_BPS = 10000;
 
@@ -80,6 +80,7 @@ interface PositionMeta {
 const tape = new Map<string, TapeEntry[]>();
 const creatorOf = new Map<string, string>();
 const creatorSold = new Set<string>();
+const peakRq = new Map<string, bigint>();
 const meta = new Map<string, PositionMeta>();
 const mainAttempted = new Set<string>(); // one main entry per coin, ever
 const probeAttempted = new Set<string>();
@@ -160,6 +161,8 @@ function onBatch(state: BotState, batch: Batch): OrderInput[] {
       entries.push({ slot: e.slot, signedLamports: e.is_buy ? amount : -amount, user: e.user, isBuy: e.is_buy });
       if (entries.length > 600) entries.splice(0, entries.length - 400);
       if (!e.is_buy && creatorOf.get(e.mint) === e.user) creatorSold.add(e.mint);
+      const rqNow = BigInt(e.real_quote_reserves);
+      if (rqNow > (peakRq.get(e.mint) ?? 0n)) peakRq.set(e.mint, rqNow);
       if (!tradedSeen.has(e.mint)) {
         tradedSeen.add(e.mint);
         tradedThisBatch.push(e.mint);
@@ -230,7 +233,7 @@ function onBatch(state: BotState, batch: Batch): OrderInput[] {
     const curve = state.curves.get(mint);
     if (!curve || curve.complete) continue;
     const rq = curve.real_quote_reserves;
-    if (rq > ENTRY_MAX_RQ || rq < m.lastAddRq + ADD_STEP_RQ) continue;
+    if (rq > ENTRY_MAX_RQ || rq < sol(76) || rq < m.lastAddRq + ADD_STEP_RQ) continue;
     if (pos.cost_lamports >= MAX_POSITION_COST) continue;
     if (creatorSold.has(mint)) continue;
     if (tapeStats(mint, slot, TAPE_WINDOW_SLOTS).net < sol(1)) continue;
@@ -257,7 +260,8 @@ function onBatch(state: BotState, batch: Batch): OrderInput[] {
       if (creatorSold.has(mint)) continue;
       const stats = tapeStats(mint, slot, TAPE_WINDOW_SLOTS);
       if (stats.net < ENTRY_MIN_NET || stats.buyers < ENTRY_MIN_BUYERS) continue;
-      if (stats.sells * 5 > stats.buys * 4) continue;
+      if (stats.sells * 5 > stats.buys * 3) continue;
+      if (rq < (peakRq.get(mint) ?? rq) - sol(1.5)) continue; // buy strength near the reserve peak, not a rejected dip
       candidates.push({ mint, rq });
     }
     candidates.sort((a, b) => (a.rq === b.rq ? (a.mint < b.mint ? -1 : 1) : a.rq > b.rq ? -1 : 1));
