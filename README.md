@@ -1,4 +1,6 @@
-# Organic Graduation Ride — Pump.fun 6h Paper Replay
+# pump-replay-20261213-c7a42750
+
+Organic Graduation Ride — Pump.fun 6h Paper Replay
 
 Deterministic paper-trading bot for the make.fun bounty:
 https://make.fun/bounty/u-bryanphan-pump-fun-6h-free-paper-replay-top-c7a42750
