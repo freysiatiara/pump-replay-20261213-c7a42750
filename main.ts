@@ -30,7 +30,7 @@ const SOL = 1_000_000_000n;
 const sol = (x: number): bigint => BigInt(Math.round(x * 1e9));
 
 // Main leg parameters.
-const ENTRY_MIN_RQ = sol(68);
+const ENTRY_MIN_RQ = sol(72);
 const ENTRY_MAX_RQ = sol(83.5);
 const ENTRY_MIN_NET = sol(3); // net buy SOL over the tape window
 const ENTRY_MIN_BUYERS = 8;
@@ -38,13 +38,13 @@ const ENTRY_MIN_AGE_SLOTS = 30; // excludes same-slot bundle launches
 const TAPE_WINDOW_SLOTS = 375; // ~150 seconds
 const FADE_WINDOW_SLOTS = 75;
 const FADE_NET = sol(0.6);
-const FIRST_BUY = sol(0.4);
-const ADD_BUY = sol(0.35);
+const FIRST_BUY = sol(0.25);
+const ADD_BUY = sol(0.3);
 const ADD_STEP_RQ = sol(5); // add only after reserve climbs this much more
-const MAX_POSITION_COST = sol(0.85);
+const MAX_POSITION_COST = sol(0.55);
 const MAX_MAIN_EXPOSURE = sol(3.3);
-const RIDE_RQ = sol(78); // at/above this, completion is near: hold through noise
-const STOP_BPS = 9500n; // sell below 92% of cost
+const RIDE_RQ = sol(74); // at/above this, completion is near: hold through noise
+const STOP_BPS = 9400n; // sell below 92% of cost
 const TRAIL_ARM_BPS = 11800n; // trailing stop arms at +18%
 const TRAIL_BPS = 9000n; // then sell on a 10% fall from best value
 const MAX_HOLD_SLOTS = 12000;
